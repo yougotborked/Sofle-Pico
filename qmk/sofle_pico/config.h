@@ -32,16 +32,13 @@
 #    define ENCODER_MAP_KEY_DELAY 10
 #endif
 
-/* Allows for the setting of constant mouse speed levels. */
-/* Not all mouse wheel config settings are currently supported in .json config.*/
-/* https://github.com/qmk/qmk_firmware/blob/master/docs/reference_info_json.md */
-/* Step size */
+/* Mouse settings — tuned based on ZMK Sofle acceleration curves */
 #define MOUSEKEY_MOVE_DELTA 8
-/* Maximum number of scroll steps per scroll action */
+#define MOUSEKEY_MAX_SPEED 10
+#define MOUSEKEY_TIME_TO_MAX 40
+#define MOUSEKEY_DELAY 100
 #define MOUSEKEY_WHEEL_MAX_SPEED 42
-/* Time until maximum scroll speed is reached */
 #define MOUSEKEY_WHEEL_TIME_TO_MAX 15
-
 #define POINTING_DEVICE_ROTATION_90
 #define SPLIT_POINTING_ENABLE
 #define POINTING_DEVICE_RIGHT
@@ -52,18 +49,16 @@
     https://docs.qmk.fm/#/feature_rgb_matrix?id=rgb-matrix-effects
 */
 #ifdef RGB_MATRIX_ENABLE
-
-// Decrease decay of heatmap rgb effect
 #    define RGB_MATRIX_TYPING_HEATMAP_DECREASE_DELAY_MS 50
-// If you're setting colors per key, this is required.
+/* If you're setting colors per key, this is required */
 #    define SPLIT_LAYER_STATE_ENABLE
-
-// Turns off RGB effects when there is no longer a USB connection
+/* Turns off RGB effects when there is no longer a USB connection */
 #    define RGB_DISABLE_WHEN_USB_SUSPENDED
-
+/* Auto-off RGB after 5 minutes idle (inspired by ZMK AUTO_OFF_IDLE) */
+#    define RGB_MATRIX_TIMEOUT 300000
 #endif
 
 // Allows for more than the default 4 layers in VIA.
 #ifndef DYNAMIC_KEYMAP_LAYER_COUNT
-#    define DYNAMIC_KEYMAP_LAYER_COUNT 5
+#    define DYNAMIC_KEYMAP_LAYER_COUNT 6
 #endif

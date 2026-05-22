@@ -1,0 +1,8 @@
+{
+  "modules": [
+    "getreuer/cyclotab",
+    "drashna/bongocats",
+    "drashna/layer_map",
+    "drashna/rtc"
+  ]
+}

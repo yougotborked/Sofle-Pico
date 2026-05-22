@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sofle Pico RTC Sync</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; background: #1a1a1a; color: #fff; line-height: 1.6; }
+        button { background: #4caf50; color: white; border: none; padding: 12px 24px; border-radius: 6px; font-size: 16px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #45a049; }
+        button:disabled { background: #666; cursor: not-allowed; }
+        #status { margin-top: 20px; padding: 15px; border-radius: 6px; background: #2a2a2a; border-left: 4px solid #666; }
+        .success { border-left-color: #4caf50 !important; }
+        .error { border-left-color: #f44336 !important; }
+    </style>
+</head>
+<body>
+    <h1>Sofle Pico RTC Sync (WebHID)</h1>
+    <div id="secureWarning" style="display:none; background: #f44336; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+        <strong>⚠️ Secure Context Required:</strong> This browser feature only works via <code>http://localhost</code> or <code>https://</code>. 
+        If you are accessing this via an IP address or remote hostname, it will fail.
+    </div>
+
+    <p>This tool uses WebHID to automatically parse your computer's internet-synced time and send it to the keyboard's internal clock.</p>
+    
+    <div style="background: #333; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+        <strong>How to use:</strong>
+        <ol>
+            <li>Run <code>bash dev_tools/rtc_sync_server.sh</code></li>
+            <li>Ensure the URL in your browser starts with <b>http://localhost:8765</b></li>
+            <li>Connect your keyboard and click the button below.</li>
+        </ol>
+    </div>
+
+    <button id="syncBtn">Connect & Sync Time</button>
+    <div id="status">Waiting to connect...</div>
+
+    <script>
+        const btn = document.getElementById('syncBtn');
+        const status = document.getElementById('status');
+        const warning = document.getElementById('secureWarning');
+
+        if (!window.isSecureContext || !navigator.hid) {
+            warning.style.display = 'block';
+            btn.disabled = true;
+            updateStatus('WebHID unavailable. Use localhost or HTTPS.', 'error');
+        }
+
+        function updateStatus(msg, type = '') {
+            status.textContent = msg;
+            status.className = type;
+        }
+
+        btn.addEventListener('click', async () => {
+            try {
+                // Request access to the Raw HID interface
+                // QMK usually exposes usage page 0xFF60, usage 0x61 for Raw HID
+                const devices = await navigator.hid.requestDevice({
+                    filters: [{ usagePage: 0xFF60, usage: 0x0061 }]
+                });
+
+                if (devices.length === 0) {
+                    updateStatus('No device selected.', 'error');
+                    return;
+                }
+
+                const device = devices[0];
+                await device.open();
+                
+                // Get current local time (which is synced via OS NTP)
+                const now = new Date();
+                
+                // Format payload:
+                // [0] = 0x7B (Custom Magic Byte)
+                // [1] = Year - 2000
+                // [2] = Month (1-12)
+                // [3] = Date (1-31)
+                // [4] = Hour (0-23)
+                // [5] = Minute (0-59)
+                // [6] = Second (0-59)
+                const data = new Uint8Array(32);
+                data[0] = 0x7B; // Magic byte
+                data[1] = now.getFullYear() - 2000;
+                data[2] = now.getMonth() + 1;
+                data[3] = now.getDate();
+                data[4] = now.getHours();
+                data[5] = now.getMinutes();
+                data[6] = now.getSeconds();
+
+                // Send report 0 to the raw HID endpoint
+                await device.sendReport(0, data);
+                
+                await device.close();
+                updateStatus(`Success! Synced RTC to: ${now.toLocaleString()}`, 'success');
+                
+            } catch (err) {
+                console.error(err);
+                if (err.name === 'NotFoundError') {
+                    updateStatus('Connection cancelled.', '');
+                } else if (err.message.includes('WebHID')) {
+                    updateStatus('WebHID is not supported in this browser. Try Chrome or Edge.', 'error');
+                } else {
+                    updateStatus(`Error: ${err.message}`, 'error');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
