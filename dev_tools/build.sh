@@ -14,10 +14,12 @@ echo "Building keymap: $KEYMAP (official factory firmware + power-on bugfix)"
 echo "Producing separate LH and RH firmware files."
 
 if [ ! -d "$QMK_FIRMWARE_DIR" ]; then
-    echo "Cloning qmk/qmk_firmware to $QMK_FIRMWARE_DIR..."
-    git clone https://github.com/qmk/qmk_firmware.git "$QMK_FIRMWARE_DIR"
+    echo "Cloning JellyTitan fork of qmk_firmware (upgraded fancy branch)..."
+    git clone -b sofle_pico_fancy https://github.com/JellyTitan/qmk_firmware.git "$QMK_FIRMWARE_DIR"
 else
     echo "qmk_firmware directory found at $QMK_FIRMWARE_DIR."
+    # Ensure we are on the upgraded branch
+    git -C "$QMK_FIRMWARE_DIR" checkout sofle_pico_fancy 2>/dev/null || echo "Warning: Could not checkout sofle_pico_fancy branch"
 fi
 
 # ── Helper: reset, patch, and build for a given hand ──
